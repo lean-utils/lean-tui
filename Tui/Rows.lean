@@ -1,4 +1,5 @@
 import Tui.Width
+import Tui.Words
 
 /-!
 # Text in rows
@@ -7,9 +8,11 @@ Text broken into rows of a width (`wrap`), and a viewport over many lines that
 holds the lines as they are and, per line, only how many rows `wrap` makes of it,
 as running totals (`Counted`); the rows themselves are made only for the lines on
 screen, when a frame is drawn. So what is held grows with the text, not with a cons
-cell per character, and a frame wraps a screenful. `rowsOf_wrap` says the rows
-counted are the rows `wrap` makes, so a scroll over the counts is a scroll over
-what is drawn.
+cell per character, and a frame wraps a screenful. `Counted` breaks its lines
+between words, as `Words.wrap` does, with `Words.count` and `Words.rows`, which
+`lake test` checks to make `Words.wrap`'s rows, so a scroll over the counts is a
+scroll over what is drawn. `wrap` breaks text wherever a row is full, and
+`rowsOf_wrap` says `rowsOf` counts its rows.
 -/
 
 namespace Tui
@@ -33,8 +36,8 @@ def rowsOf (w : Nat) (s : String) : Nat :=
     else if used + cw ≤ w then (n, used + cw)
     else (n + 1, cw)).1
 
-/-- Lines, numbered from `first` as some before them went, and the rows each wraps
-to at `width`, as running totals: `ends[i]` is the rows of lines `0` to `i`. -/
+/-- Lines, numbered from `first` as some before them went, and the rows each breaks
+into between words at `width` (`Words.count`), as running totals: `ends[i]` is the rows of lines `0` to `i`. -/
 structure Counted where
   width : Nat := 0
   first : Nat := 0
@@ -99,7 +102,7 @@ def recount (c : Counted) (w first : Nat) (src : Array String) : Counted := Id.r
     else (c.ends.extract shift (shift + k)).map (· - base)
   let mut at_ := ends.back?.getD 0
   for l in src[k:] do
-    at_ := at_ + rowsOf w l
+    at_ := at_ + Words.count w l
     ends := ends.push at_
   return { width := w, first, lines := src, ends }
 
@@ -113,17 +116,22 @@ def lineOf (c : Counted) (r : Nat) : Nat := Id.run do
     if c.ends[mid]! ≤ r then lo := mid + 1 else hi := mid
   return lo
 
-/-- At most `h` rows from row `r`: only the lines they come from are wrapped. -/
-def rowsFrom (c : Counted) (r h : Nat) : List (List Char) := Id.run do
-  let mut out : Array (List Char) := #[]
+/-- At most `h` rows from row `r`, each with the line it comes from: only those
+lines are broken into rows. -/
+def slice (c : Counted) (r h : Nat) : List (String × List Char) := Id.run do
+  let mut out : Array (String × List Char) := #[]
   let mut i := c.lineOf r
   let mut skip := r - c.before i
   while out.size < h && i < c.lines.size do
-    for row in (wrap c.width (c.lines[i]!.toList)).drop skip do
-      if out.size < h then out := out.push row
+    let line := c.lines[i]!
+    for row in (Words.rows c.width line).toList.drop skip do
+      if out.size < h then out := out.push (line, row)
     skip := 0
     i := i + 1
   return out.toList
+
+/-- At most `h` rows from row `r`. -/
+def rowsFrom (c : Counted) (r h : Nat) : List (List Char) := (c.slice r h).map (·.2)
 
 end Counted
 

@@ -298,4 +298,86 @@ theorem wrap_spec (w : Nat) (hw : 2 ≤ w) (cs : List (Char × α)) :
   rw [h1] at this
   simpa [wrap] using this
 
+/-! ## The same rows, a character at a time
+
+`wrap` recurs once per character and per word, so a line of a million characters
+would take a deep stack. `Lines` makes the rows `wrap` makes of a `String`, and
+`count` counts them without making them, each in one pass of a loop with no
+recursion: the spaces before a word wait until the word is read, as `wrap` looks at
+the next word to place them. `lake test` checks both against `wrap` on many texts
+and widths. -/
+
+/-- Where the pass is: the rows closed (kept only when `keep`) and how many, the
+open row and its columns, and the spaces and the word read and not yet placed. -/
+structure Lines where
+  keep : Bool
+  n : Nat := 0
+  rows : Array (List Char) := #[]
+  row : Array Char := #[]
+  col : Nat := 0
+  gap : Nat := 0
+  word : Array Char := #[]
+  wc : Nat := 0
+
+namespace Lines
+
+def close (s : Lines) : Lines :=
+  { s with n := s.n + 1, rows := if s.keep then s.rows.push s.row.toList else s.rows,
+           row := #[], col := 0 }
+
+def put (s : Lines) (c : Char) (cw : Nat) : Lines :=
+  { s with row := if s.keep then s.row.push c else s.row, col := s.col + cw }
+
+/-- A character as `fill` places it: on the open row while it fits or the row is
+empty, else on a new one. -/
+def fillChar (w : Nat) (s : Lines) (c : Char) : Lines :=
+  let cw := charWidth c
+  if s.col + cw ≤ w ∨ s.col = 0 then s.put c cw else s.close.put c cw
+
+/-- The word read, as `wrapT` places a word. -/
+def placeWord (w : Nat) (s : Lines) : Lines :=
+  let ws := s.word
+  let wc := s.wc
+  let s := { s with word := #[], wc := 0 }
+  if s.col + wc ≤ w then ws.foldl (fun s c => s.put c (charWidth c)) s
+  else if 0 < s.col ∧ wc ≤ w then ws.foldl (fun s c => s.put c (charWidth c)) s.close
+  else ws.foldl (fillChar w) s
+
+/-- `g` spaces before a word `nw` columns wide, as `wrapT` places a gap. -/
+def placeGap (w : Nat) (s : Lines) (g nw : Nat) : Lines :=
+  let s' := { s with gap := 0 }
+  if s.col + g + nw ≤ w then (List.replicate g ' ').foldl (fun s c => s.put c 1) s'
+  else if s.col = 0 then (List.replicate g ' ').foldl (fillChar w) s'
+  else s'.close
+
+/-- The spaces and the word read so far placed, at a space after a word or at the
+end. -/
+def flush (w : Nat) (s : Lines) : Lines :=
+  if s.word.isEmpty then s else
+  let s := if s.gap > 0 then placeGap w s s.gap s.wc else s
+  placeWord w s
+
+def step (w : Nat) (s : Lines) (c : Char) : Lines :=
+  if c = ' ' then let s := flush w s; { s with gap := s.gap + 1 }
+  else { s with word := s.word.push c, wc := s.wc + charWidth c }
+
+/-- The end: the last word placed; spaces after it stay on its row when they fit,
+and are taken out when they do not, closing no row. -/
+def finish (w : Nat) (s : Lines) : Lines :=
+  let s := if s.word.isEmpty then
+      if s.col + s.gap ≤ w then (List.replicate s.gap ' ').foldl (fun s c => s.put c 1) { s with gap := 0 }
+      else s
+    else flush w s
+  s.close
+
+end Lines
+
+/-- The rows `wrap w` makes of `text`, each the characters of its body. -/
+def rows (w : Nat) (text : String) : Array (List Char) :=
+  (Lines.finish w (text.foldl (Lines.step w) { keep := true })).rows
+
+/-- How many rows `wrap w` makes of `text`, counted without making them. -/
+def count (w : Nat) (text : String) : Nat :=
+  (Lines.finish w (text.foldl (Lines.step w) { keep := false })).n
+
 end Tui.Words

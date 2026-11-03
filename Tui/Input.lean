@@ -3,13 +3,15 @@
 
 `decodeInput` turns what a terminal in raw mode sends into inputs: every plain
 byte as itself, the cursor and paging keys of `CSI` and `SS3` sequences, and the
-steps of the mouse wheel from SGR mouse reports (`CSI < b ; x ; y M`); a program
-maps them to what they mean to it.
+steps of the mouse wheel and the presses and releases of its buttons from SGR
+mouse reports (`CSI < b ; x ; y M`, a release ending in `m`); a program maps them
+to what they mean to it.
 
 A lone ESC means nothing here, so no timer tells it from the start of a sequence:
 a sequence cut by the end of a read is handed back as pending bytes, to be put
 before the next read, and an ESC followed by anything but `[` or `O` is dropped,
-the byte after it counting as itself. Any other mouse report is no input. A
+the byte after it counting as itself. Any other mouse report (a motion, a
+button past the third) is no input. A
 terminal without SGR reports sends `CSI M` and three raw bytes, which are
 skipped, never taken as input.
 -/
@@ -24,6 +26,9 @@ inductive Input where
   /-- A step of the mouse wheel at a column and row, from 1, as the terminal
   reports it. -/
   | wheel (down : Bool) (col row : Nat)
+  /-- A press (`press`) or a release of mouse button `button` (0 the left, 1 the
+  middle, 2 the right) at a column and row, from 1. -/
+  | mouse (button : Nat) (press : Bool) (col row : Nat)
   deriving DecidableEq, Inhabited
 
 inductive InputState where
@@ -37,14 +42,19 @@ def numbers (ps : List UInt8) : List (Option Nat) :=
     if ds.isEmpty || ds.any (fun d => d < '0'.toUInt8 || d > '9'.toUInt8) then none
     else some (ds.foldl (fun n d => n * 10 + (d - '0'.toUInt8).toNat) 0)
 
-/-- An SGR mouse report's parameters after `<`: a wheel press (button 64 up, 65
-down, with any of Shift, Meta and Control) is an input. -/
+/-- An SGR mouse report's parameters after `<` and its final byte (`M` a press,
+`m` a release): a wheel press (button 64 up, 65 down) and a press or release of
+buttons 0 to 2, each with any of Shift, Meta and Control, are inputs; a motion
+(32 added) is none. -/
 def mouseInput (params : List UInt8) (final : UInt8) : Option Input :=
-  if final != 'M'.toUInt8 then none else
+  let press := final == 'M'.toUInt8
+  if !press && final != 'm'.toUInt8 then none else
   match numbers params with
   | [some b, some x, some y] =>
     let b := b - (b &&& 28)
-    if b == 64 then some (.wheel false x y) else if b == 65 then some (.wheel true x y)
+    if !press then (if b < 3 then some (.mouse b false x y) else none)
+    else if b == 64 then some (.wheel false x y) else if b == 65 then some (.wheel true x y)
+    else if b < 3 then some (.mouse b true x y)
     else none
   | _ => none
 

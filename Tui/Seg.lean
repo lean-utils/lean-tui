@@ -10,21 +10,35 @@ says it then fits, and `fitLine_append` that what fits at its start is kept whol
 
 namespace Tui
 
-/-- How a segment is drawn; `Style.sgr` (`Tui.Frame`) says in which colours. -/
-inductive Style where
-  | plain | dim | good | warn | bad | accent | queue
-  deriving DecidableEq, Inhabited
+/-- A colour: one of the terminal's 256, or a colour of 24 bits. -/
+inductive Color where
+  | idx (n : Nat)
+  | rgb (r g b : Nat)
+  deriving DecidableEq, Inhabited, Repr
 
-/-- A run of text in one style; `band` puts it on the selection's band. `sgr`, when
-not empty, is SGR parameters from elsewhere (digits, `;` and `:` only, such as a
-program's output gave the text), drawn instead of `style`. -/
+/-- How a segment is drawn: its colours, none for the terminal's own, and its
+attributes. `Style.sgr` (`Tui.Frame`) says in which SGR. -/
+structure Style where
+  fg : Option Color := none
+  bg : Option Color := none
+  bold : Bool := false
+  dim : Bool := false
+  italic : Bool := false
+  underline : Bool := false
+  deriving DecidableEq, Inhabited, Repr
+
+/-- The style with its background set: what a band puts under a segment. -/
+def Style.on (s : Style) (bg : Option Color) : Style := { s with bg }
+
+/-- A run of text in one style. `sgr`, when not empty, is SGR parameters from
+elsewhere (digits, `;` and `:` only, such as a program's output gave the text),
+drawn instead of `style`. -/
 structure Seg where
   text : List Char
-  style : Style := .plain
-  band : Bool := false
+  style : Style := {}
   sgr : String := ""
 
-def seg (s : String) (style : Style := .plain) : Seg := { text := s.toList, style }
+def seg (s : String) (style : Style := {}) : Seg := { text := s.toList, style }
 
 /-- The columns of a line. -/
 def width : List Seg → Nat
@@ -39,14 +53,17 @@ def fitLine : Nat → List Seg → List Seg
     if cols s.text ≤ w then s :: fitLine (w - cols s.text) rest
     else [{ s with text := cut w s.text }]
 
+@[simp] theorem width_nil : width [] = 0 := rfl
+@[simp] theorem width_cons (s : Seg) (l : List Seg) : width (s :: l) = cols s.text + width l := rfl
+
 theorem width_append (a b : List Seg) : width (a ++ b) = width a + width b := by
   induction a with
-  | nil => simp [width]
+  | nil => simp
   | cons s rest ih => simp only [List.cons_append, width, ih]; omega
 
 theorem fitLine_width (w : Nat) (l : List Seg) : width (fitLine w l) ≤ w := by
   induction l generalizing w with
-  | nil => simp [fitLine, width]
+  | nil => simp [fitLine]
   | cons s rest ih =>
     unfold fitLine
     split
@@ -67,5 +84,10 @@ theorem fitLine_append (w : Nat) (a b : List Seg) (h : width a ≤ w) :
     have hs : cols s.text ≤ w := by omega
     simp only [List.cons_append, fitLine, hs, ↓reduceIte, ih (w - cols s.text) (by omega)]
     simp only [width, Nat.sub_sub]
+
+/-- A line that fits is kept whole. -/
+theorem fitLine_of_le (w : Nat) (l : List Seg) (h : width l ≤ w) : fitLine w l = l := by
+  have := fitLine_append w l [] h
+  simpa [fitLine] using this
 
 end Tui
