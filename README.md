@@ -17,7 +17,7 @@ so the two keep one count of columns.
 | `Tui.Seg`    | `Color` (of the 256, or 24 bits), `Style` (colours, bold, dim, italic, underline), `Seg` (a run of text in one style, or in SGR parameters given), `width` of a line, `fitLine` |
 | `Tui.Frame`  | `Size`, `Frame` (a line per row) and `Frame.toAnsi`, which writes it with a style only where it changes and no control character of the text reaching the terminal |
 | `Tui.Rows`   | `wrap` (text into rows of a width, a character wider than it left out), `rowsOf` (its rows counted), `Counted` (lines with running totals of their rows broken between words: a viewport that breaks only the lines on screen, each row with its line, `slice`) |
-| `Tui.Words`  | text whose characters carry the caller's attributes, broken between words (`Words.wrap`) or wherever the width is passed (`Words.hard`), no character left out; `Words.rows` and `Words.count`, the same rows of a `String` made and counted in a loop, with no recursion per character |
+| `Tui.Words`  | text whose characters carry the caller's attributes, broken between words (`Words.wrap`) or wherever the width is passed (`Words.hard`), no character left out; `Words.rows` and `Words.count`, the same rows of a `String` made and counted in a loop, with no recursion per character (`Words.rows_wrap`, `Words.count_wrap`) |
 | `Tui.Widgets`| the rows of a list, each exactly as wide as asked: `stateRow` (a bar, an indentation, a name cut with `…`, a state whole at the right edge), `bandRow`, `withTag` (a line with a tag at its right end while both fit), `ellipsis`, `pad`, and the window of a list's rows (`windowFirst`, `centered`) |
 | `Tui.Input`  | `decodeInput` and `readInput`: bytes into `Input`s (plain bytes, cursor and paging keys of CSI and SS3, wheel steps and the presses and releases of buttons 0 to 2 of SGR mouse reports), a sequence cut by a read left pending, with no timer |
 | `Tui.Term`   | the full screen in raw mode through lean-posix's `termCtl` (https://github.com/rofrol/lean-posix): enter, restore on every exit and signal that can be caught, hand the terminal to a new build across `exec`, its size, stdin and SIGWINCH on a kqueue, and reading what the terminal sent |
@@ -45,6 +45,9 @@ Checked by `lake build`, with no `sorry`:
 - `Words.wrap_spec`, `Words.hard_spec` (for a width of at least 2): no row is
   wider than the width, and the rows with the spaces each break took out put back
   are the text.
+- `Words.rows_wrap`, `Words.count_wrap`, `Words.count_rows`: the loops make and
+  count the rows `Words.wrap` makes of a `String`; `Counted` counts a line with
+  `count` and `slice` breaks it with `rows`, at the same width.
 - `charWidth_le_two`, `charWidth_pos`, and the `cols` of an append, a cons and
   spaces.
 

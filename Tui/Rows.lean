@@ -10,9 +10,10 @@ as running totals (`Counted`); the rows themselves are made only for the lines o
 screen, when a frame is drawn. So what is held grows with the text, not with a cons
 cell per character, and a frame wraps a screenful. `Counted` breaks its lines
 between words, as `Words.wrap` does, with `Words.count` and `Words.rows`, which
-`lake test` checks to make `Words.wrap`'s rows, so a scroll over the counts is a
-scroll over what is drawn. `wrap` breaks text wherever a row is full, and
-`rowsOf_wrap` says `rowsOf` counts its rows.
+make and count `Words.wrap`'s rows (`Words.rows_wrap`, `Words.count_wrap`,
+`Words.count_rows`), so a scroll over the counts is a scroll over what is drawn.
+`wrap` breaks text wherever a row is full, and `rowsOf_wrap` says `rowsOf` counts
+its rows.
 -/
 
 namespace Tui
