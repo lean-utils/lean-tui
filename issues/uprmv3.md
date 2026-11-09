@@ -1,0 +1,3 @@
+lean-tui: prove Counted's invariant and that recount equals a fresh count
+Seen in item l2px4z (Tui/Rows.lean:40-45, 95-108): `Counted`'s invariant (`ends.size = lines.size`, `ends[i]` the running total of `Words.count width` over lines 0..i) is stated only in its docstring, and that `recount` gives the same `Counted` as counting from scratch is checked only by `lake test` on examples (README, "a recount against a fresh count"). `lineOf`, `before` and `slice` rely on that invariant (`getD`, `[...]!`).
+Proposal: state the invariant as a predicate (or a subtype) and prove `recount` preserves it and agrees with a fresh count, keeping the test for the IO-free examples. Library-internal; no consumer change unless the structure becomes a subtype.

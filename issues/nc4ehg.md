@@ -1,0 +1,3 @@
+lean-tui: add CLAUDE.md importing AGENTS.md and AGENTS.project.md
+Seen in item l2px4z: the owner's global rules say a repository's CLAUDE.md imports the policy and the project rules (`@AGENTS.md`, `@AGENTS.project.md`) so Claude Code loads them; lean-tui has neither CLAUDE.md, and rr2 (the example this item followed) has none either, so the item did not add one. Without it, Claude Code sessions here see the policy only through agent-kit's session-start hook and do not load AGENTS.project.md by themselves.
+Proposal: add a two-line CLAUDE.md here (and decide the same for rr2, lean-markdown and lean-posix).

@@ -1,7 +1,10 @@
 ## Next, in order
 
-l2px4z lean-tui: agent instructions as rr2 has them: the policy AGENTS.md, an AGENTS.project.md with the architecture map, and the Lean types rules
-
 ## Proposed
+
+nc4ehg lean-tui: add CLAUDE.md importing AGENTS.md and AGENTS.project.md
+uprmv3 lean-tui: prove Counted's invariant and that recount equals a fresh count
+nxl7k6 lean-tui: prove that readInput decodes any split of a stream as the whole
+2a5shz lean-tui: give Tui.Term's session lifecycle a Lean type instead of termCtl numbers held in C
 
 ## Needs a decision
