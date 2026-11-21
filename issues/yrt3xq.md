@@ -1,5 +1,0 @@
-lean-tui: move to the toolchain leanprover/lean4:nightly-2026-11-19, shared by every Lean repository
-
-Asked by the user on 2026-11-21 (in the lean-posix session, approved there; the user's decision of that day, first relayed by the gta5-on-macos-aarch64 session): every Lean repository moves to `leanprover/lean4:nightly-2026-11-19`, so that the older toolchains in ~/.elan/toolchains can be removed (not by this item). This repository pins `leanprover/lean4-nightly:nightly-2026-10-25`.
-
-Work: set `lean-toolchain`; keep the Lake dependencies at their pinned commits when they build on the new toolchain, and move a pin only when the pinned commit fails to build (a lean-posix pin needs its `pin/<sha12>` tag in lean-posix: report it rather than create or push one); fix what the new nightly breaks; update any doc that names the toolchain. Known change met in lean-posix (commit fc75b97): Lean's `IO.Process.spawn` now passes the child only descriptors 0, 1 and 2 (lean4 PR 16418) and throws ENOENT instead of the child exiting 255 when the program cannot start; check every use of `IO.Process` against that. Check: `lake build` and the repository's tests.
