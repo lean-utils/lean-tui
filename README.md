@@ -63,8 +63,8 @@ check `termCtl`.
 
 ## Toolchain
 
-`lean-toolchain` is the nightly rr builds with,
-`leanprover/lean4-nightly:nightly-2026-10-25`; lean-posix is pinned by commit in
+`lean-toolchain` pins `leanprover/lean4:nightly-2026-11-19`, the nightly shared
+by the owner's Lean repositories; lean-posix is pinned by commit in
 `lakefile.lean`.
 
     lake build        # the library; also checks every theorem
