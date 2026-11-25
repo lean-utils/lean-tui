@@ -15,7 +15,7 @@
 - What the library offers, what is proved and the toolchain are in
   `README.md`; keep its module table and its list of theorems true when a
   module or a theorem changes.
-- The one dependency is lean-posix (https://github.com/rofrol/lean-posix, the
+- The one dependency is lean-posix (https://github.com/lean-utils/lean-posix, the
   owner's own POSIX bindings), pinned by commit in `lakefile.lean`; its
   modules' doc comments are its contract. A new pin must carry a
   `pin/<sha12>` tag in that repository (AGENTS.md, Rule 6). What lean-posix
@@ -96,7 +96,7 @@ Pinned by commit, each in its own `lakefile.lean`:
 - rr (https://github.com/rofrol/rr): `require «lean-tui»` in its
   `lakefile.lean`, for rrtuilean, its terminal viewer, which uses
   `Tui.Term` too.
-- lean-markdown (https://github.com/rofrol/lean-markdown): `require
+- lean-markdown (https://github.com/lean-utils/lean-markdown): `require
   «lean-tui»` in its `lakefile.lean`, the pure modules only, so a Markdown
   page and the viewer count columns the same; rr pins lean-markdown too.
 - rr2 does not depend on lean-tui (it pins only lean-posix).
