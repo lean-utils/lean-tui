@@ -1,4 +1,4 @@
-<!-- AGENTS.md version: 1.58.0 -->
+<!-- AGENTS.md version: 1.59.0 -->
 
 # Architecture and Maintenance Policy
 
@@ -315,23 +315,20 @@ create decision records for local, obvious, and easily reversible choices.
 Update or supersede a record when its assumptions change; do not silently
 contradict it.
 
-A repository's queue is `issues/`: `issues/ORDER` lists its items under
-`Next, in order`, `Proposed` and `Needs a decision`, one file per item. Each
+A repository's queue holds its open items in three sections: the approved
+work in order (`Next, in order`, or `Next`, as its store names it),
+`Proposed` and `Needs a decision`. Each
 repository has one authoritative store of its queue and one command that
-writes it, the repository's queue command. The store is a git repository of
-the queue's own, outside the repository it serves, and holds with the queue
-every file rr2 uses to work on that repository (`.rr2/check`,
-`.rr2/watched-paths`, `.rr2/doc-check` and the like); the repository itself
-tracks neither. Only a repository that tracked its queue in itself on
-2026-12-11 may keep that earlier form until it is moved: `issues/` and its
-`.rr2/` files tracked in the repository itself, and `rr2 issue`; it has no
-duty to move, and once moved never goes back. The queue
-changes only through that command, which
-takes the queue's lock and commits each change at once, never by hand or with
-another tool; two commands never write one queue, even where they share a
-library. Before creating a repository, giving a repository its first queue or
-its first file under `.rr2/`, or setting up or changing a queue kept outside
-its repository, read `AGENTS.ref.md`, "A queue kept outside its repository".
+writes it, the repository's queue command; `AGENTS.project.md` names both.
+The store, and every file the queue tool uses to work on that repository, are
+outside the repository it serves; only a repository that tracked its queue in
+itself on 2026-12-11 may keep it and those files there until it is moved, and
+once moved it never goes back. The queue changes only through that command,
+which serializes writers (it takes the queue's lock) and records each change
+durably at once, never by hand or with another tool; two commands never write
+one queue, even where they share a library. Before creating a repository, giving a repository its first
+queue or its first file for the queue tool, or setting up or changing a
+queue, read `AGENTS.ref.md`, "A queue kept outside its repository".
 The queue holds
 open work only: no Done section and no running log of finished items. An item
 is finished, or rewritten to the work that remains, only with or after the
@@ -371,7 +368,7 @@ its own runs, in the order it gives them. While one of its runs
 holds the repository (from its start until its work is integrated or given up,
 including while a refused integration waits for the human), the run is the only
 writer: every other session and tool, the one that started it included, changes
-only the queue, through `rr2 issue`, and changes nothing else in the
+only the queue, through the queue command, and changes nothing else in the
 repository; a cross-repository sync (such as agent-kit's `sync-policy`)
 included, which skips a repository a run holds. When the human makes a ruling
 while a run holds the repository, read `AGENTS.ref.md`, "A ruling while a run
@@ -606,39 +603,26 @@ Measure progress by reduced complexity and delivered behavior, not lines added.
 - If an unresolved material architectural choice prevents reviewable work,
   apply Stop and Ask to that choice.
 
-#### Creating a repository or changing its `.rr2/check`
+#### Creating a repository or changing its check
 
-A repository's check is the executable `.rr2/check` that rr2 runs before it
-integrates a run. It is a file of the queue's repository wherever the queue
-is kept outside (Rule 5), as every new repository's is, and a file of the
-repository itself only where Rule 5 lets the earlier form stay.
+A repository's check is the executable gate the queue tool runs before it
+integrates work; the tool's documentation says where it lives and how it runs.
 
-When you create a repository whose work rr2 integrates, or add or change that
-executable, verify the new or changed gate before the next integration. Where
-the check is in the queue's repository: execute the file as committed at
-that repository's `HEAD`, from a clean checkout of it, with the root of a
-committed checkout of the repository it checks, clean by rr2's standard
-below, as the working directory, and confirm that it ran the checks it names
-and exits zero. `rr2 check` cannot stand in for this, from either root: it
-reads only the `.rr2/check` of the repository it is run in, which the
-repository under check lacks, and run in the queue's repository it has no
-tree of that repository to check. Where the check is in the repository
-itself: from the
-repository root, run `rr2 check` and confirm that
-it ran the full tier and exited zero. Also execute `./.rr2/check` itself
-and confirm that it exits zero. Start each invocation on the same
-committed tree, clean by rr2's standard (ignored files outside the root
-`.lake/` count as dirty). Use a fresh checkout of that commit if the first
-invocation leaves it dirty. The Lake command that `rr2 check` runs does
-not receive the script path that the interpreter receives. A recorded
-PASS is not required for this verification and cannot replace either
-invocation.
+When you create a repository whose work the queue tool integrates, or add or
+change that check, verify the new or changed gate before the next integration.
+Run the check as committed, from a clean checkout at `HEAD` of the repository
+that holds it, against a clean committed checkout of the repository it checks,
+both by executing the check file itself and in each way the tool runs it, and
+confirm that each ran the checks it names, in its full tier, and exited zero.
+Start each invocation on the same committed tree, clean by the tool's standard
+as its documentation states it, and use a fresh checkout of that commit if an
+invocation leaves it dirty. A recorded PASS is not required for this
+verification and cannot replace any invocation.
 
-Use a named Lake executable for the check, with a shebang of the form
-`#!/usr/bin/env -S lake exe NAME`, as rr2 and grand-takedown do. An
-alternative form is allowed only if it passes the same verification.
-These checks apply to both forms and do not replace any approval or check
-required at integration.
+Use a named Lake executable for a Lean repository's check, with a shebang of
+the form `#!/usr/bin/env -S lake exe NAME`. An alternative form is allowed
+only if it passes the same verification. These checks do not replace any
+approval or check required at integration.
 
 ### 10. Treat Added Delay as a Bug Signal
 
@@ -679,11 +663,9 @@ asynchronous.
 - Use one wait command per wait; never retry a command that allocates a
   resource on each run. When a wait itself fails, check the status once and
   report. Bound every loop you write in iterations.
-- Review: the consult diff round before a commit, in an rr2 run and outside one
-  alike, asks whether time or repetition in the change stands in for knowing
-  when something happened or why it failed. rr2's own timing review of a
-  finished run is not live yet, so commands an agent only executes are reviewed
-  by nothing.
+- Review: the consult diff round before a commit, in a queue tool's run and
+  outside one alike, asks whether time or repetition in the change stands in
+  for knowing when something happened or why it failed.
 
 ## Change Procedure
 
