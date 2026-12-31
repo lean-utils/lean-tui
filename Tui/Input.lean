@@ -3,15 +3,15 @@
 
 `decodeInput` turns what a terminal in raw mode sends into inputs: every plain
 byte as itself, the cursor and paging keys of `CSI` and `SS3` sequences, and the
-steps of the mouse wheel and the presses and releases of its buttons from SGR
-mouse reports (`CSI < b ; x ; y M`, a release ending in `m`); a program maps them
-to what they mean to it.
+steps of the mouse wheel, the presses and releases of its buttons and its motions
+from SGR mouse reports (`CSI < b ; x ; y M`, a release ending in `m`); a program
+maps them to what they mean to it.
 
 A lone ESC means nothing here, so no timer tells it from the start of a sequence:
 a sequence cut by the end of a read is handed back as pending bytes, to be put
 before the next read, and an ESC followed by anything but `[` or `O` is dropped,
-the byte after it counting as itself. Any other mouse report (a motion, a
-button past the third) is no input. A
+the byte after it counting as itself. Any other mouse report (a button past the
+third) is no input. A
 terminal without SGR reports sends `CSI M` and three raw bytes, which are
 skipped, never taken as input.
 -/
@@ -22,13 +22,17 @@ inductive Input where
   /-- A byte outside any sequence: a character's byte, or a control such as 3 for
   Ctrl-C. -/
   | byte (b : UInt8)
-  | up | down | pageUp | pageDown | home | «end»
+  | up | down | left | right | pageUp | pageDown | home | «end»
   /-- A step of the mouse wheel at a column and row, from 1, as the terminal
   reports it. -/
   | wheel (down : Bool) (col row : Nat)
   /-- A press (`press`) or a release of mouse button `button` (0 the left, 1 the
   middle, 2 the right) at a column and row, from 1. -/
   | mouse (button : Nat) (press : Bool) (col row : Nat)
+  /-- A motion of the mouse to a column and row, from 1, with button `button` held
+  (numbered as in `mouse`), or none. A terminal reports motions only when its
+  program asked for them. -/
+  | motion (button : Option Nat) (col row : Nat)
   deriving DecidableEq, Inhabited
 
 inductive InputState where
@@ -44,8 +48,8 @@ def numbers (ps : List UInt8) : List (Option Nat) :=
 
 /-- An SGR mouse report's parameters after `<` and its final byte (`M` a press,
 `m` a release): a wheel press (button 64 up, 65 down) and a press or release of
-buttons 0 to 2, each with any of Shift, Meta and Control, are inputs; a motion
-(32 added) is none. -/
+buttons 0 to 2, and a motion (32 added, ending in `M`) with one of them held or
+with none (button 3), each with any of Shift, Meta and Control, are inputs. -/
 def mouseInput (params : List UInt8) (final : UInt8) : Option Input :=
   let press := final == 'M'.toUInt8
   if !press && final != 'm'.toUInt8 then none else
@@ -55,6 +59,8 @@ def mouseInput (params : List UInt8) (final : UInt8) : Option Input :=
     if !press then (if b < 3 then some (.mouse b false x y) else none)
     else if b == 64 then some (.wheel false x y) else if b == 65 then some (.wheel true x y)
     else if b < 3 then some (.mouse b true x y)
+    else if 32 ≤ b && b < 35 then some (.motion (some (b - 32)) x y)
+    else if b == 35 then some (.motion none x y)
     else none
   | _ => none
 
@@ -64,6 +70,8 @@ def csiInput (params : List UInt8) (final : UInt8) : Option Input :=
   match Char.ofNat final.toNat, p with
   | 'A', _ => some .up
   | 'B', _ => some .down
+  | 'C', _ => some .right
+  | 'D', _ => some .left
   | 'H', _ => some .home
   | 'F', _ => some .end
   | '~', "5" => some .pageUp

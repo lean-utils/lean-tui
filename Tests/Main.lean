@@ -26,10 +26,12 @@ def esc (s : String) : List UInt8 := 27 :: bytes s
 
 instance : Repr Input where
   reprPrec i _ := match i with
-    | .byte b => s!"byte {b}" | .up => "up" | .down => "down" | .pageUp => "pageUp"
+    | .byte b => s!"byte {b}" | .up => "up" | .down => "down"
+    | .left => "left" | .right => "right" | .pageUp => "pageUp"
     | .pageDown => "pageDown" | .home => "home" | .end => "end"
     | .wheel d c r => s!"wheel {d} {c} {r}"
     | .mouse b p c r => s!"mouse {b} {p} {c} {r}"
+    | .motion b c r => s!"motion {repr b} {c} {r}"
 
 def showIn (r : List Input × List UInt8) : String := s!"{repr r.1} pending {r.2}"
 
@@ -39,6 +41,8 @@ def input (t : T) : IO Unit := do
     ("Ctrl-C is byte 3", [3], [.byte 3]),
     ("CSI arrows", esc "[A" ++ esc "[B", [.up, .down]),
     ("SS3 arrows", esc "OA" ++ esc "OB", [.up, .down]),
+    ("left and right arrows, CSI, SS3 and with a modifier",
+      esc "[C" ++ esc "[D" ++ esc "OC" ++ esc "OD" ++ esc "[1;5D", [.right, .left, .right, .left, .left]),
     ("Home and End, all forms", esc "[H" ++ esc "[F" ++ esc "[1~" ++ esc "[4~", [.home, .end, .home, .end]),
     ("paging", esc "[5~" ++ esc "[6~", [.pageUp, .pageDown]),
     ("an unknown CSI is nothing", esc "[2~" ++ bytes "k", [.byte 107]),
@@ -46,8 +50,12 @@ def input (t : T) : IO Unit := do
     ("wheel with a modifier", esc "[<68;1;2M" ++ esc "[<85;1;2M", [.wheel false 1 2, .wheel true 1 2]),
     ("a press and its release", esc "[<0;1;2M" ++ esc "[<0;1;2m", [.mouse 0 true 1 2, .mouse 0 false 1 2]),
     ("a right press with Control", esc "[<18;3;4M", [.mouse 2 true 3 4]),
-    ("a motion, a wheel's release and a fourth button are nothing",
-      esc "[<35;1;2M" ++ esc "[<32;1;2M" ++ esc "[<64;1;2m" ++ esc "[<3;1;2M" ++ esc "[<66;1;2M", []),
+    ("motions with a button held or none, with modifiers",
+      esc "[<32;1;2M" ++ esc "[<33;3;4M" ++ esc "[<34;5;6M" ++ esc "[<35;7;8M" ++ esc "[<60;9;10M" ++ esc "[<51;11;12M",
+      [.motion (some 0) 1 2, .motion (some 1) 3 4, .motion (some 2) 5 6, .motion none 7 8, .motion (some 0) 9 10,
+        .motion none 11 12]),
+    ("a motion ending in m, a wheel's release and a fourth button are nothing",
+      esc "[<35;1;2m" ++ esc "[<36;1;2m" ++ esc "[<64;1;2m" ++ esc "[<3;1;2M" ++ esc "[<66;1;2M" ++ esc "[<96;1;2M", []),
     ("a report without SGR is skipped whole", esc "[M" ++ [96, 40, 40] ++ bytes "j", [.byte 106]),
     ("ESC before a plain byte drops the ESC", esc "j", [.byte 106]),
     ("ESC ESC then a sequence", 27 :: esc "[A", [.up])]
@@ -61,7 +69,7 @@ def input (t : T) : IO Unit := do
   -- Reads cut anywhere decode as the whole: each split point of each stream.
   let streams := [
     bytes "jk" ++ esc "[A" ++ esc "[<65;12;7M" ++ esc "OB" ++ bytes "q",
-    esc "[M" ++ [96, 33, 33] ++ esc "[5~" ++ [27, 27] ++ esc "[<64;1;1M" ++ esc "[<0;9;9M" ++ esc "[<0;9;9m",
+    esc "[M" ++ [96, 33, 33] ++ esc "[5~" ++ [27, 27] ++ esc "[<64;1;1M" ++ esc "[<0;9;9M" ++ esc "[<0;9;9m" ++ esc "[<32;9;9M" ++ esc "[C" ++ esc "OD",
     27 :: bytes "x" ++ esc "[2~" ++ esc "[H"]
   for s in streams do
     let whole := readInput [] s
