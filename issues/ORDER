@@ -10,5 +10,3 @@ nxl7k6 lean-tui: prove that readInput decodes any split of a stream as the whole
 2a5shz lean-tui: give Tui.Term's session lifecycle a Lean type instead of termCtl numbers held in C
 
 ## Needs a decision
-
-wpei7g Tui.Input: the left and right arrows and the mouse's motions are inputs
