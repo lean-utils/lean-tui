@@ -1,9 +1,8 @@
 Tui.Input: the left and right arrows and the mouse's motions are inputs
 
-Asked for by the owner in agent-deck, http://127.0.0.1:3300/rofrol/agent-deck/issues/7: agent-deck's `AgentDeck/Keys.lean` decodes these two kinds itself because `Tui.readInput` at pin 4a7495ce7070 gives nothing for them.
+Question: publish commit a835073fb4d5c574641419eb3eb5835b4795060b of branch `arrows-motions` (integrate into `main`, tag `pin/a835073fb4d5`, push)?
+Options: publish it | drop the branch
 
-Do: add to `Tui.Input` the constructors `left`, `right` and `motion (button : Option Nat) (col row : Nat)` (`none` when no button is held); decode CSI and SS3 `C`/`D` and SGR motion reports; update the module's documentation, `README.md` and `Tests/Main.lean`.
+Implemented and committed locally; the run of agent-deck issue 7 (http://127.0.0.1:3300/rofrol/agent-deck/issues/7) may not publish. `lake build` and `lake test` passed, and agent-deck's `lake test` passed with this tree as its dependency. `main` has moved on by queue commits only: a rebase gives a new commit, and the checks are run again on the one that gets tagged.
 
-Consumers: agent-deck adapts and pins in its issue 7; rr's `toKey` in `Viewer/View.lean` matches `Tui.Input` exhaustively, so it needs the new cases at its own next pin update, as its own item.
-
-Checks: `lake build`, `lake test`; agent-deck's `lake test` with the candidate as the dependency.
+Consumers: agent-deck adapts and pins in its own issue; rr's `toKey` in `Viewer/View.lean` matches `Tui.Input` exhaustively, so it needs the new cases at its own next pin update, as its own item.
